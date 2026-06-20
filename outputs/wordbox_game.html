@@ -1,0 +1,724 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wordbox 빈칸 게임</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1f2937;
+      --muted: #64748b;
+      --line: #cbd5e1;
+      --brand: #2563eb;
+      --brand-dark: #1d4ed8;
+      --good: #15803d;
+      --bad: #b91c1c;
+      --soft-green: #dcfce7;
+      --soft-red: #fee2e2;
+      --soft-blue: #dbeafe;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Arial, "Noto Sans KR", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(37, 99, 235, .13), transparent 34rem),
+        linear-gradient(135deg, #f8fafc 0%, #eef2ff 45%, #f0fdf4 100%);
+      color: var(--ink);
+    }
+
+    main {
+      width: min(1060px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 28px 0 40px;
+    }
+
+    header {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: clamp(28px, 4vw, 44px);
+      letter-spacing: 0;
+    }
+
+    .sub {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    .scorebar {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(100px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .stat {
+      background: rgba(255, 255, 255, .82);
+      border: 1px solid rgba(148, 163, 184, .45);
+      border-radius: 8px;
+      padding: 12px 14px;
+      min-height: 70px;
+    }
+
+    .label {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+
+    .value {
+      display: block;
+      font-size: 24px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .game {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 320px;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .board,
+    .wordbox,
+    .result {
+      background: rgba(255, 255, 255, .9);
+      border: 1px solid rgba(148, 163, 184, .5);
+      border-radius: 8px;
+      box-shadow: 0 18px 45px rgba(15, 23, 42, .08);
+    }
+
+    .board {
+      padding: 18px;
+      min-height: 370px;
+    }
+
+    .progress {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .progress-text {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--brand-dark);
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 10px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      width: 10%;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--brand);
+      transition: width .2s ease;
+    }
+
+    .question {
+      border: 1px solid #dbe3ef;
+      background: #fff;
+      border-radius: 8px;
+      padding: 22px;
+    }
+
+    .qtop {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .qnum {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--brand-dark);
+    }
+
+    .mark {
+      min-width: 86px;
+      text-align: right;
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .sentence {
+      font-size: clamp(22px, 3vw, 30px);
+      line-height: 1.5;
+      margin: 8px 0 12px;
+    }
+
+    .blank {
+      display: inline-block;
+      min-width: 130px;
+      border-bottom: 4px solid var(--ink);
+      transform: translateY(3px);
+      height: 1.05em;
+      vertical-align: baseline;
+    }
+
+    .feedback {
+      min-height: 28px;
+      margin: 12px 0 0;
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .wordbox {
+      padding: 16px;
+      position: sticky;
+      top: 16px;
+    }
+
+    .wordbox h2,
+    .result h2 {
+      margin: 0 0 12px;
+      font-size: 19px;
+    }
+
+    .chips {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .chip {
+      width: 100%;
+      min-height: 42px;
+      border: 1px solid #b7c6dd;
+      background: #eff6ff;
+      color: #1e3a8a;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-weight: 800;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    .chip:hover:not(:disabled) {
+      background: var(--soft-blue);
+      border-color: #93c5fd;
+    }
+
+    .chip.selected {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #fff;
+    }
+
+    .chip.correct-answer {
+      background: var(--soft-green);
+      border-color: #86efac;
+      color: var(--good);
+    }
+
+    .chip.wrong-answer {
+      background: var(--soft-red);
+      border-color: #fecaca;
+      color: var(--bad);
+    }
+
+    .chip:disabled {
+      cursor: default;
+      opacity: .78;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    button {
+      min-height: 44px;
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    button:focus {
+      outline: 3px solid rgba(37, 99, 235, .22);
+      outline-offset: 2px;
+    }
+
+    button:disabled {
+      cursor: default;
+      opacity: .45;
+    }
+
+    .primary {
+      background: var(--brand);
+      color: #fff;
+    }
+
+    .primary:hover:not(:disabled) { background: var(--brand-dark); }
+
+    .secondary {
+      border: 1px solid #b6c3d5;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    .question.correct {
+      border-color: #86efac;
+      background: var(--soft-green);
+    }
+
+    .question.wrong {
+      border-color: #fecaca;
+      background: var(--soft-red);
+    }
+
+    .correct-text { color: var(--good); }
+    .wrong-text { color: var(--bad); }
+
+    .result {
+      margin-top: 16px;
+      padding: 16px;
+      display: none;
+    }
+
+    .result.show { display: block; }
+
+    .review-list {
+      display: grid;
+      gap: 8px;
+      margin: 12px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .review-list li {
+      border: 1px solid #e2e8f0;
+      background: #fff;
+      border-radius: 8px;
+      padding: 10px;
+      line-height: 1.45;
+    }
+
+    .hidden { display: none; }
+
+    @media (max-width: 820px) {
+      main {
+        width: min(100% - 20px, 1060px);
+        padding-top: 18px;
+      }
+
+      header {
+        display: block;
+      }
+
+      .scorebar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .game {
+        grid-template-columns: 1fr;
+      }
+
+      .wordbox {
+        position: static;
+        order: -1;
+      }
+
+      .sentence {
+        font-size: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1>Wordbox 빈칸 게임</h1>
+        <p class="sub">한 문제씩 보고 wordbox에서 알맞은 단어를 고르세요. 5라운드 뒤에는 틀린 단어만 다시 나옵니다.</p>
+      </div>
+      <button class="secondary" id="resetAll" type="button">처음부터</button>
+    </header>
+
+    <section class="scorebar" aria-label="게임 상태">
+      <div class="stat">
+        <span class="label">라운드</span>
+        <span class="value" id="roundStat">1 / 5</span>
+      </div>
+      <div class="stat">
+        <span class="label">문제</span>
+        <span class="value" id="questionStat">1 / 10</span>
+      </div>
+      <div class="stat">
+        <span class="label">이번 점수</span>
+        <span class="value" id="scoreStat">0</span>
+      </div>
+      <div class="stat">
+        <span class="label">틀린 단어</span>
+        <span class="value" id="missStat">0</span>
+      </div>
+    </section>
+
+    <section class="game">
+      <div>
+        <div class="board">
+          <div class="progress">
+            <span class="progress-text" id="progressText">문제 1 / 10</span>
+            <div class="progress-track" aria-hidden="true">
+              <div class="progress-fill" id="progressFill"></div>
+            </div>
+          </div>
+
+          <article class="question" id="questionCard">
+            <div class="qtop">
+              <span class="qnum" id="qnum">문제 1</span>
+              <span class="mark" id="mark" aria-live="polite"></span>
+            </div>
+            <div class="sentence" id="sentence"></div>
+            <p class="feedback" id="feedback" aria-live="polite"></p>
+          </article>
+
+          <div class="actions">
+            <button class="primary" id="nextBtn" type="button" disabled>다음 문제</button>
+          </div>
+        </div>
+
+        <div class="result" id="resultBox">
+          <h2 id="resultTitle">결과</h2>
+          <p id="resultText" class="sub"></p>
+          <ul class="review-list" id="reviewList"></ul>
+        </div>
+      </div>
+
+      <aside class="wordbox" aria-label="Wordbox">
+        <h2>Wordbox</h2>
+        <div class="chips" id="wordbox"></div>
+      </aside>
+    </section>
+  </main>
+
+  <script>
+    const words = [
+      { word: "rice", sentence: "Rice is good for your body." },
+      { word: "easily", sentence: "He is moving more easily now that his ankle has healed." },
+      { word: "choice", sentence: "It was hard to make the right choice." },
+      { word: "science", sentence: "In science, one's ideas about how things work in nature must be tested to see if they are true." },
+      { word: "mate", sentence: "My parents say that they are mates for life.", answerText: "mates" },
+      { word: "shore", sentence: "We collected shells along the shore." },
+      { word: "slim", sentence: "The slim young man looked fit in his uniform." },
+      { word: "aircraft", sentence: "Airplanes and helicopters are examples of aircraft." },
+      { word: "ill", sentence: "He became ill with fever." },
+      { word: "silly", sentence: "Don't waste your time on those silly ideas." },
+      { word: "empty", sentence: "I thought I had put my shoes in the box, but it is empty." },
+      { word: "skip", sentence: "The children skipped down the sidewalk.", answerText: "skipped" },
+      { word: "interesting", sentence: "He read an interesting article in the newspaper." },
+      { word: "follow", sentence: "He followed me down the street.", answerText: "followed" },
+      { word: "correct", sentence: "The student gave the correct answer." },
+      { word: "achieve", sentence: "He wanted to become famous, and he achieved his goal.", answerText: "achieved" },
+      { word: "punch", sentence: "She gave her pillow a punch." },
+      { word: "giant", sentence: "Ludwig van Beethoven was a giant among composers." },
+      { word: "cause", sentence: "Some kinds of bacteria cause diseases." },
+      { word: "machine", sentence: "I clean my clothes in a washing machine." },
+      { word: "common", sentence: "Cows are common in grasslands." },
+      { word: "jam", sentence: "I love toast and jam." },
+      { word: "builder", sentence: "The builder says the house will be ready next month." },
+      { word: "disaster", sentence: "This disaster movie is about earthquakes." },
+      { word: "habit", sentence: "His habit is to brush his teeth before putting on his pajamas." },
+      { word: "last", sentence: "I left the last piece of cake for you.", key: "last-det" },
+      { word: "check", sentence: "Please check the door to make sure it is locked." },
+      { word: "shock", sentence: "News of the disaster came as a shock." },
+      { word: "sleep", sentence: "I try to sleep eight hours a night." },
+      { word: "anger", sentence: "His cruelty filled me with anger." },
+      { word: "carry", sentence: "She carried my suitcase up the stairs.", answerText: "carried" },
+      { word: "show", sentence: "Irene showed her report card to her parents.", answerText: "showed" },
+      { word: "guide", sentence: "The librarian guided us to the books about Asian snakes.", answerText: "guided" },
+      { word: "during", sentence: "She does not go to school during the summer." },
+      { word: "cheap", sentence: "Vegetables are cheap at the farmer's market." },
+      { word: "safety", sentence: "Sue wears a helmet for safety when she rides her bike." },
+      { word: "become", sentence: "David became a nurse.", answerText: "became" },
+      { word: "lost", sentence: "They finally found their lost puppy." },
+      { word: "funny", sentence: "John likes to tell funny stories." },
+      { word: "near", sentence: "Their house is on the near side of the lake." },
+      { word: "damage", sentence: "The storm caused damage to many houses." },
+      { word: "kill", sentence: "The hunter killed a deer.", answerText: "killed" },
+      { word: "goal", sentence: "Her goal is to become a doctor.", key: "goal-aim" },
+      { word: "goal", sentence: "The soccer player kicked the ball into the goal.", key: "goal-soccer" },
+      { word: "situation", sentence: "The terrible storm and the slippery road put the drivers in a dangerous situation." },
+      { word: "argument", sentence: "Mr. and Mrs. Harris had an argument about money." },
+      { word: "climb", sentence: "He climbed until he reached the top of the mountain.", answerText: "climbed" },
+      { word: "believe", sentence: "Can you believe his crazy story?" },
+      { word: "shake", sentence: "The ground always shakes when the big trucks go by.", answerText: "shakes" },
+      { word: "middle", sentence: "The boat is in the middle of the lake." },
+      { word: "housekeeper", sentence: "The housekeeper checked to see if there were enough towels in each room." },
+      { word: "female", sentence: "There are more females than males in my family.", answerText: "females" },
+      { word: "smart", sentence: "The smart boy taught himself how to read." },
+      { word: "last", sentence: "The movie lasted for two hours.", answerText: "lasted", key: "last-verb" },
+      { word: "half", sentence: "Two is half of four." },
+      { word: "pass", sentence: "It's dangerous to pass another car on a hill." },
+      { word: "future", sentence: "He hopes to become a teacher in the future." },
+      { word: "across", sentence: "He came to a small stream and jumped across." },
+      { word: "describe", sentence: "He described the places he saw on his vacation.", answerText: "described" },
+      { word: "afterwards", sentence: "We saw a movie and went out for pizza afterwards." },
+      { word: "attempt", sentence: "He attempted to help the woman get out of the water, but he fell in too.", answerText: "attempted" }
+    ];
+
+    const TOTAL_ROUNDS = 5;
+    const QUESTIONS_PER_ROUND = 10;
+    let round = 1;
+    let usedKeys = new Set();
+    let missed = new Map();
+    let current = [];
+    let roundOptions = [];
+    let questionIndex = 0;
+    let roundScore = 0;
+    let answered = false;
+    let questionHadWrong = false;
+    let reviewMode = false;
+    let missedThisRound = [];
+
+    const el = {
+      wordbox: document.getElementById("wordbox"),
+      nextBtn: document.getElementById("nextBtn"),
+      resetAll: document.getElementById("resetAll"),
+      resultBox: document.getElementById("resultBox"),
+      resultTitle: document.getElementById("resultTitle"),
+      resultText: document.getElementById("resultText"),
+      reviewList: document.getElementById("reviewList"),
+      roundStat: document.getElementById("roundStat"),
+      questionStat: document.getElementById("questionStat"),
+      scoreStat: document.getElementById("scoreStat"),
+      missStat: document.getElementById("missStat"),
+      progressText: document.getElementById("progressText"),
+      progressFill: document.getElementById("progressFill"),
+      questionCard: document.getElementById("questionCard"),
+      qnum: document.getElementById("qnum"),
+      sentence: document.getElementById("sentence"),
+      mark: document.getElementById("mark"),
+      feedback: document.getElementById("feedback")
+    };
+
+    function itemKey(item) {
+      return item.key || item.word;
+    }
+
+    function shuffle(items) {
+      const copy = [...items];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function blankSentence(item) {
+      const target = item.answerText || item.word;
+      const safe = target.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const pattern = new RegExp(`\\b${safe}\\b`, "i");
+      return item.sentence.replace(pattern, '<span class="blank" aria-label="빈칸"></span>');
+    }
+
+    function uniqueWordOptions(items) {
+      return [...new Set(items.map((item) => item.word))].sort((a, b) => a.localeCompare(b));
+    }
+
+    function startRound(sourceItems) {
+      const available = sourceItems || words.filter((item) => !usedKeys.has(itemKey(item)));
+      current = shuffle(available).slice(0, QUESTIONS_PER_ROUND);
+      current.forEach((item) => usedKeys.add(itemKey(item)));
+      roundOptions = shuffle(uniqueWordOptions(current));
+      questionIndex = 0;
+      roundScore = 0;
+      missedThisRound = [];
+      el.resultBox.classList.remove("show");
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      answered = false;
+      questionHadWrong = false;
+      const item = current[questionIndex];
+      const number = questionIndex + 1;
+      const total = current.length;
+
+      el.questionCard.className = "question";
+      el.qnum.textContent = `문제 ${number}`;
+      el.mark.textContent = "";
+      el.mark.className = "mark";
+      el.sentence.innerHTML = blankSentence(item);
+      el.feedback.textContent = "wordbox에서 정답을 골라주세요.";
+      el.feedback.className = "feedback";
+      el.nextBtn.disabled = true;
+      el.nextBtn.textContent = number === total ? "결과 보기" : "다음 문제";
+      el.progressText.textContent = `문제 ${number} / ${total}`;
+      el.progressFill.style.width = `${(number / total) * 100}%`;
+      renderWordbox();
+      updateStats();
+    }
+
+    function renderWordbox() {
+      el.wordbox.innerHTML = roundOptions.map((word) => `
+        <button class="chip" type="button" data-word="${word}">${word}</button>
+      `).join("");
+    }
+
+    function updateStats() {
+      el.roundStat.textContent = reviewMode ? "복습" : `${round} / ${TOTAL_ROUNDS}`;
+      el.questionStat.textContent = `${Math.min(questionIndex + 1, current.length)} / ${current.length}`;
+      el.scoreStat.textContent = String(roundScore);
+      el.missStat.textContent = String(missed.size);
+    }
+
+    function chooseWord(word) {
+      if (answered) return;
+
+      const item = current[questionIndex];
+      const isCorrect = word === item.word;
+      const chipButtons = [...el.wordbox.querySelectorAll(".chip")];
+
+      if (isCorrect) {
+        answered = true;
+        if (!questionHadWrong) roundScore += 1;
+        chipButtons.forEach((button) => {
+          button.disabled = true;
+          if (button.dataset.word === word) {
+            button.classList.add("selected", "correct-answer");
+          }
+        });
+        el.questionCard.classList.add("correct");
+        el.questionCard.classList.remove("wrong");
+        el.mark.textContent = "정답";
+        el.mark.className = "mark correct-text";
+        el.feedback.textContent = "맞았어요.";
+        el.feedback.className = "feedback correct-text";
+        if (reviewMode && !questionHadWrong) missed.delete(itemKey(item));
+        el.nextBtn.disabled = false;
+      } else {
+        questionHadWrong = true;
+        missed.set(itemKey(item), item);
+        if (!missedThisRound.some((missedItem) => itemKey(missedItem) === itemKey(item))) {
+          missedThisRound.push(item);
+        }
+        chipButtons.forEach((button) => {
+          if (button.dataset.word === word) {
+            button.disabled = true;
+            button.classList.add("wrong-answer");
+          }
+        });
+        el.questionCard.classList.add("wrong");
+        el.mark.textContent = "오답";
+        el.mark.className = "mark wrong-text";
+        el.feedback.textContent = "다시 골라보세요.";
+        el.feedback.className = "feedback wrong-text";
+      }
+
+      updateStats();
+    }
+
+    function finishRound() {
+      el.resultBox.classList.add("show");
+      el.resultTitle.textContent = reviewMode ? "복습 결과" : `${round}라운드 결과`;
+      el.resultText.textContent = `${current.length}문제 중 ${roundScore}문제를 맞혔습니다.`;
+
+      if (missedThisRound.length === 0) {
+        el.reviewList.innerHTML = "<li>이번 라운드는 모두 정답입니다.</li>";
+      } else {
+        el.reviewList.innerHTML = missedThisRound.map((item) => `
+          <li><strong>${item.word}</strong> - ${item.sentence}</li>
+        `).join("");
+      }
+
+      if (reviewMode && missed.size === 0) {
+        el.nextBtn.textContent = "처음부터";
+      } else if (reviewMode) {
+        el.nextBtn.textContent = "틀린 단어 다시 풀기";
+      } else if (round >= TOTAL_ROUNDS) {
+        el.nextBtn.textContent = missed.size ? "틀린 단어 복습" : "처음부터";
+      } else {
+        el.nextBtn.textContent = "다음 라운드";
+      }
+      el.nextBtn.disabled = false;
+    }
+
+    function nextStep() {
+      if (!answered && questionIndex < current.length) return;
+
+      if (questionIndex < current.length - 1) {
+        questionIndex += 1;
+        renderQuestion();
+        return;
+      }
+
+      if (!el.resultBox.classList.contains("show")) {
+        finishRound();
+        return;
+      }
+
+      if (reviewMode && missed.size === 0) {
+        resetGame();
+        return;
+      }
+
+      if (reviewMode) {
+        startRound([...missed.values()]);
+        return;
+      }
+
+      if (round >= TOTAL_ROUNDS) {
+        if (missed.size > 0) {
+          reviewMode = true;
+          startRound([...missed.values()]);
+        } else {
+          resetGame();
+        }
+        return;
+      }
+
+      round += 1;
+      startRound();
+    }
+
+    function resetGame() {
+      round = 1;
+      usedKeys = new Set();
+      missed = new Map();
+      reviewMode = false;
+      startRound();
+    }
+
+    el.wordbox.addEventListener("click", (event) => {
+      const button = event.target.closest(".chip");
+      if (!button) return;
+      chooseWord(button.dataset.word);
+    });
+    el.nextBtn.addEventListener("click", nextStep);
+    el.resetAll.addEventListener("click", resetGame);
+
+    startRound();
+  </script>
+</body>
+</html>
